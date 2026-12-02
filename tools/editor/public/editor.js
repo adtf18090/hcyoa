@@ -36,7 +36,7 @@ const canon = v => JSON.stringify(v === undefined ? null : v, (k, x) => {
 const eq = (a, b) => canon(a) === canon(b);
 const SAFE_ID = /^[A-Za-z0-9_\-]+$/;
 
-const FSB = window.FSBackend;
+let FSB = null;           /* 지금 쓰는 저장 방식 : FSBackend(폴더) 또는 GHBackend(GitHub) */
 
 /* 그림 미리보기 : 고른 폴더의 파일을 읽어 blob 주소로 만든다.
    처음엔 "" 를 돌려주고, 다 읽으면 목록과 그림 칸을 다시 칠한다. */
@@ -295,7 +295,7 @@ async function reload(keep){
   const d = await FSB.loadAll();
   BASE = d;
   CUR = clone(d);
-  $("#rootPath").textContent = "폴더: " + d.root;
+  $("#rootPath").textContent = (FSB === window.GHBackend ? "GitHub: " : "폴더: ") + d.root;
   if(!keep){
     view.part = Math.min(pref.part || 0, CUR.parts.length - 1);
     view.sel = pref.sel || null;
@@ -304,12 +304,17 @@ async function reload(keep){
   if(view.sel && view.sel !== "__head" && !curPart().choices.some(c => c.id === view.sel)) view.sel = null;
   refreshIds();
   renderAll();
+  if(!keep) setPane(view.sel ? "form" : "side");
 }
 
 /* ============================================================
    그리기
    ============================================================ */
 function renderAll(){ renderSide(); renderList(); renderForm(); refreshTop(); }
+
+/* 휴대폰 : 단계 → 목록 → 편집 을 한 화면씩 넘긴다 (넓은 화면에서는 아무 일도 안 한다) */
+function setPane(p){ document.body.dataset.pane = p; window.scrollTo(0, 0); }
+const backBtn = (label, to) => el("button", { class:"mback", onclick:() => setPane(to) }, "‹ " + label);
 
 let topTimer;
 function refreshTop(){
@@ -337,12 +342,12 @@ function renderSide(){
   s.append(el("div", { class:"side__h", text:"단계" }));
   CUR.parts.forEach((p, i) => {
     s.append(el("button", { class:"side__it", "data-i":String(i), "data-on":(!view.lint && i === view.part) ? "1" : "0",
-      onclick:() => { view.part = i; view.sel = null; view.lint = false; savePref(); renderAll(); } },
+      onclick:() => { view.part = i; view.sel = null; view.lint = false; savePref(); renderAll(); setPane("list"); } },
       el("small", { text:p.header.code || "" }), el("span", { text:p.header.title || p.header.id }),
       el("i", { class:"dot", style:"visibility:hidden" }), el("em", { text:String(p.choices.length) })));
   });
   s.append(el("div", { class:"side__h", text:"도구" }));
-  s.append(el("button", { class:"side__it", "data-on":view.lint ? "1" : "0", onclick:() => { view.lint = true; renderAll(); } },
+  s.append(el("button", { class:"side__it", "data-on":view.lint ? "1" : "0", onclick:() => { view.lint = true; renderAll(); setPane("form"); } },
     el("small", { text:"✓" }), el("span", { text:"점검" })));
 }
 
@@ -392,8 +397,9 @@ function select(id){
   view.sel = id;
   view.lint = false;
   savePref();
-  renderList(); renderForm();
+  renderSide(); renderList(); renderForm();
   $(".form").scrollTop = 0;
+  setPane("form");
 }
 
 /* ---------- 폼 ---------- */
@@ -405,7 +411,7 @@ function renderForm(){
   if(view.sel === "__head") return renderHead(f, p);
   const c = p.choices.find(x => x.id === view.sel);
   if(!c){
-    f.append(el("div", { class:"empty" },
+    f.append(backBtn("목록", "list"), el("div", { class:"empty" },
       el("p", { text:"왼쪽 목록에서 선택지를 고르거나, [단계 정보]를 눌러 단계 설명을 고친다." }),
       el("p", { class:"help", text:"저장: Ctrl+S · 저장하면 data/ 의 원래 파일에서 바뀐 값만 고쳐 쓰고, 원본은 _backup/editor/ 에 남긴다." })));
     return;
@@ -483,7 +489,7 @@ function section(title, ...kids){
 /* ---------- 단계 정보 ---------- */
 function renderHead(f, p){
   const h = p.header;
-  f.append(el("div", { class:"fh" }, el("h1", null, el("small", { text:p.file }), (h.code || "") + " · " + (h.title || h.id))));
+  f.append(backBtn("목록", "list"), el("div", { class:"fh" }, el("h1", null, el("small", { text:p.file }), (h.code || "") + " · " + (h.title || h.id))));
   const set = k => v => { if(v === undefined) delete h[k]; else h[k] = v; renderSide(); };
   const rows = Object.keys(HEAD_FIELDS).filter(k => k in h || ["code", "title", "desc", "note", "speaker"].includes(k))
     .map(k => field(HEAD_FIELDS[k], k, () => h[k], k === "min" || k === "max" ? set(k) : v => { setKey(h, k, v); renderSide(); }));
@@ -501,7 +507,7 @@ function renderHead(f, p){
 function renderChoice(f, p, c){
   const idx = p.choices.indexOf(c);
   const fresh = isNew(p, c);
-  f.append(el("div", { class:"fh" },
+  f.append(backBtn("목록", "list"), el("div", { class:"fh" },
     el("h1", null, el("small", { text:p.header.code + " · " + p.header.title + " · " + (idx + 1) + "/" + p.choices.length }), c.title || "(이름 없음)"),
     el("div", { class:"fh__acts" },
       el("button", { class:"btn btn--sm", title:"위로", disabled:idx === 0, onclick:() => move(p, idx, -1) }, "▲"),
@@ -705,7 +711,8 @@ async function uploadImage(p, c, f){
         const type = pref.webp ? "image/webp" : (f.type === "image/jpeg" ? "image/jpeg" : "image/png");
         blob = await new Promise(ok => cv.toBlob(ok, type, 0.9));
         if(!blob) throw new Error("이 브라우저는 변환을 못 한다");
-        ext = type.split("/")[1].replace("jpeg", "jpg");
+        /* Safari 는 WebP 로 못 만들면 말없이 PNG 를 준다. 실제로 나온 형식을 따른다 */
+        ext = (blob.type || type).split("/")[1].replace("jpeg", "jpg");
       }
     }
     const r = await FSB.upload(p.header.id, c.id, ext, blob);
@@ -915,6 +922,7 @@ function removeChoice(p, c){
       delete CUR.bondLines[c.id];
       delete CUR.images.map[c.id];
       view.sel = null;
+      setPane("list");
       refreshIds(); renderAll();
     }, true]]);
 }
@@ -971,7 +979,7 @@ function renderLint(f){
   const order = { err:0, warn:1, info:2 };
   rows.sort((a, b) => order[a.lv] - order[b.lv]);
   const cnt = k => rows.filter(r => r.lv === k).length;
-  f.append(el("div", { class:"fh" }, el("h1", null, el("small", { text:"저장 전 내용 기준" }), "점검")));
+  f.append(backBtn("단계", "side"), el("div", { class:"fh" }, el("h1", null, el("small", { text:"저장 전 내용 기준" }), "점검")));
   f.append(el("p", { class:"help" },
     el("span", { class:"lv-err", text:"오류 " + cnt("err") }), " · ", el("span", { class:"lv-warn", text:"경고 " + cnt("warn") }), " · ",
     el("span", { class:"lv-info", text:"빈 칸 " + cnt("info") }), " · 그림 없음 " + noImg + " / " + allChoices().length,
@@ -988,6 +996,7 @@ function goTo(id){
   if(i < 0) return;
   view.part = i; view.lint = false; view.sel = id;
   savePref(); renderAll();
+  setPane("form");
 }
 
 /* ---------- 공용 ---------- */
@@ -1022,7 +1031,7 @@ function showModal(title, body, buttons){
 $("#btnSave").addEventListener("click", doSave);
 $("#btnRevert").addEventListener("click", () => showModal("저장하지 않은 변경을 모두 버릴까?", el("p", { text:"마지막으로 저장(또는 불러온) 상태로 돌아간다. 이미 올린 그림은 그대로 남는다." }),
   [["취소", null], ["버리기", () => reload(true).then(() => toast("되돌렸다")), true]]));
-$("#btnLint").addEventListener("click", () => { view.lint = true; renderAll(); });
+$("#btnLint").addEventListener("click", () => { view.lint = true; renderAll(); setPane("form"); });
 $("#btnAdd").addEventListener("click", addChoice);
 $("#q").addEventListener("input", e => { view.q = e.target.value; renderList(); });
 $("#filter").addEventListener("change", e => { view.filter = e.target.value; renderList(); });
@@ -1033,44 +1042,105 @@ document.addEventListener("keydown", e => {
 window.addEventListener("beforeunload", e => { if(CUR && dirtyCount()){ e.preventDefault(); e.returnValue = ""; } });
 
 $("#btnReload").addEventListener("click", () => {
-  const go = () => reload(true).then(() => toast("폴더에서 다시 읽었다"), e => toast("읽기 실패 · " + e.message, "err"));
+  const go = () => reload(true).then(() => toast("다시 읽었다"), e => toast("읽기 실패 · " + e.message, "err"));
   if(dirtyCount()) showModal("다시 읽을까?", el("p", { text:"저장하지 않은 변경은 버려진다. VS Code 로 고친 내용을 불러올 때 쓴다." }), [["취소", null], ["다시 읽기", go, true]]);
   else go();
 });
 $("#rootPath").addEventListener("click", () => {
   if(dirtyCount()){ toast("저장하지 않은 변경이 있다. 먼저 저장하거나 되돌린다.", "err"); return; }
-  FSB.pick().then(() => reload(false)).catch(e => { if(e.name !== "AbortError") toast(e.message, "err"); });
+  gate(true);
 });
 
-/* ---------- 폴더 연결 화면 ---------- */
-async function gate(){
-  const g = $("#gate"), body = $("#gateBody");
-  const show = (...kids) => { body.innerHTML = ""; body.append(...kids); g.hidden = false; };
-  const enter = async () => {
-    try { await reload(false); g.hidden = true; }
-    catch(e){ show(el("p", { class:"err", text:"데이터를 읽지 못했다 · " + e.message }), pickBtn("다른 폴더 고르기")); }
-  };
-  const fail = e => { if(e && e.name === "AbortError") return; toast((e && e.message) || "실패", "err"); };
-  const pickBtn = label => el("button", { class:"btn" + (label ? "" : " btn--red"), onclick:() => FSB.pick().then(enter, fail) }, label || "hcyoa 폴더 고르기");
+/* ============================================================
+   연결 화면 : GitHub 저장소 또는 이 컴퓨터의 폴더
+   ============================================================ */
+const MODE_KEY = "cyoa-editor-mode";
+const getMode = () => { try { return localStorage.getItem(MODE_KEY) || ""; } catch(e){ return ""; } };
+const setMode = m => { try { localStorage.setItem(MODE_KEY, m); } catch(e){} };
 
-  if(!FSB.supported){
-    show(el("p", { text:"이 브라우저는 폴더를 직접 고치는 기능이 없다." }),
-      el("p", { class:"help", text:"이 파일을 Chrome 이나 Edge 로 열어 달라. (Firefox · Safari 는 안 된다)" }));
-    return;
+async function gate(choose){
+  const GH = window.GHBackend, FS = window.FSBackend;
+  const g = $("#gate"), body = $("#gateBody");
+  const show = (...kids) => { body.innerHTML = ""; body.append(...kids.filter(k => k != null && k !== false)); g.hidden = false; };
+  const fail = e => { if(e && e.name === "AbortError") return; toast((e && e.message) || "실패", "err"); };
+  const enter = async (backend, mode) => {
+    FSB = backend;
+    setMode(mode);
+    show(el("p", { class:"help", text:"불러오는 중..." }));
+    try { await reload(false); g.hidden = true; }
+    catch(e){ show(el("p", { class:"err", text:"데이터를 읽지 못했다 · " + e.message }), el("div", { class:"gate__acts" }, el("button", { class:"btn", onclick:() => gate(true) }, "연결 다시 고르기"))); }
+  };
+
+  /* --- 고르기 --- */
+  const chooser = () => show(
+    el("p", { text:"어디에 있는 작품을 고칠지 고른다." }),
+    el("div", { class:"gate__opts" },
+      el("button", { class:"gate__opt", onclick:ghForm },
+        el("b", { text:"GitHub 저장소" }), el("span", { text:"휴대폰·다른 PC 어디서든. 저장하면 바로 커밋된다." })),
+      el("button", { class:"gate__opt", disabled:!FS.supported, onclick:fsFlow },
+        el("b", { text:"이 컴퓨터의 폴더" }),
+        el("span", { text:FS.supported ? "PC 의 Chrome / Edge. 저장하면 폴더의 파일을 바로 고친다 (커밋은 직접)." : "이 브라우저에서는 쓸 수 없다 (PC 의 Chrome / Edge 전용)." }))));
+
+  /* --- GitHub --- */
+  function ghForm(errMsg, typed){
+    const saved = GH.saved() || {};
+    typed = (typed && typeof typed === "object" && "token" in typed) ? typed : null;
+    const guess = GH.guess() || {};
+    const repo = el("input", { type:"text", value:typed ? typed.repo : (saved.owner && saved.repo) ? saved.owner + "/" + saved.repo : (guess.owner ? guess.owner + "/" + guess.repo : ""), placeholder:"아이디/저장소", autocapitalize:"off", spellcheck:false });
+    const branch = el("input", { type:"text", value:typed ? typed.branch : (saved.branch || "main"), autocapitalize:"off", spellcheck:false });
+    const token = el("input", { type:"password", value:typed ? typed.token : (saved.token || ""), placeholder:"github_pat_...", autocomplete:"off" });
+    const go = el("button", { class:"btn btn--red", onclick:async () => {
+      const [owner, name] = repo.value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").split("/");
+      go.disabled = true; go.textContent = "확인 중...";
+      try { await GH.connect({ owner, repo:name, branch:branch.value, token:token.value }); await enter(GH, "gh"); }
+      catch(e){ ghForm(e.message, { repo:repo.value, branch:branch.value, token:token.value }); }
+    } }, "연결");
+    show(
+      el("p", { text:"GitHub 저장소에 연결한다. 이 기기에서 한 번만 하면 된다." }),
+      typeof errMsg === "string" ? el("p", { class:"err", text:errMsg }) : null,
+      el("div", { class:"f" }, el("label", null, el("span", { text:"저장소" })), repo),
+      el("div", { class:"f" }, el("label", null, el("span", { text:"브랜치" })), branch),
+      el("div", { class:"f" }, el("label", null, el("span", { text:"토큰" })), token),
+      el("details", { class:"help" }, el("summary", { text:"토큰 만드는 법" }),
+        el("ol", null,
+          el("li", null, el("a", { href:"https://github.com/settings/personal-access-tokens/new", target:"_blank", rel:"noopener", text:"github.com → Settings → Developer settings → Fine-grained tokens → Generate new token" })),
+          el("li", { text:"Repository access : Only select repositories → 이 저장소 하나만" }),
+          el("li", { text:"Permissions → Repository permissions → Contents : Read and write" }),
+          el("li", { text:"만들어진 github_pat_... 를 복사해 위 칸에 붙인다" })),
+        el("p", { text:"토큰은 이 기기의 브라우저에만 저장된다. 남의 기기에서는 쓰고 나서 [토큰 지우기]를 누를 것." })),
+      el("div", { class:"gate__acts" }, go,
+        saved.token ? el("button", { class:"btn btn--ghost", onclick:() => { GH.forget(); setMode(""); ghForm("이 기기에서 토큰을 지웠다."); } }, "토큰 지우기") : null,
+        el("button", { class:"btn btn--ghost", onclick:chooser }, "뒤로")));
   }
-  const mem = await FSB.remembered();
-  if(mem && mem.state === "granted"){
-    try { await FSB.use(mem.handle); return enter(); } catch(e){}
+
+  /* --- 폴더 --- */
+  async function fsFlow(){
+    const mem = await FS.remembered();
+    const pickBtn = label => el("button", { class:"btn" + (label ? "" : " btn--red"), onclick:() => FS.pick().then(() => enter(FS, "fs"), fail) }, label || "hcyoa 폴더 고르기");
+    if(mem && mem.state === "granted"){
+      try { await FS.use(mem.handle); return enter(FS, "fs"); } catch(e){}
+    }
+    if(mem){
+      show(el("p", { text:"지난번 폴더 \"" + mem.name + "\" 로 이어서 연다. 브라우저가 편집 허용을 한 번 묻는다." }),
+        el("div", { class:"gate__acts" },
+          el("button", { class:"btn btn--red", onclick:() => FS.reopen(mem.handle).then(() => enter(FS, "fs"), fail) }, "\"" + mem.name + "\" 열기"),
+          pickBtn("다른 폴더 고르기"), el("button", { class:"btn btn--ghost", onclick:chooser }, "뒤로")));
+    } else {
+      show(el("p", { text:"이 편집기가 고칠 프로젝트 폴더를 고른다." }),
+        el("p", { class:"help", text:"hcyoa.html 이 들어 있는 폴더를 고르고, 브라우저가 묻는 \"파일 수정 허용\"에 동의한다. 다음부터는 버튼 한 번이면 된다." }),
+        el("div", { class:"gate__acts" }, pickBtn(), el("button", { class:"btn btn--ghost", onclick:chooser }, "뒤로")));
+    }
   }
-  if(mem){
-    show(el("p", { text:"지난번 폴더 \"" + mem.name + "\" 로 이어서 연다. 브라우저가 편집 허용을 한 번 묻는다." }),
-      el("div", { class:"gate__acts" },
-        el("button", { class:"btn btn--red", onclick:() => FSB.reopen(mem.handle).then(enter, fail) }, "\"" + mem.name + "\" 열기"),
-        pickBtn("다른 폴더 고르기")));
-  } else {
-    show(el("p", { text:"처음 한 번만, 이 편집기가 고칠 프로젝트 폴더를 고른다." }),
-      el("p", { class:"help", text:"hcyoa.html 이 들어 있는 폴더(지금 이 편집기.html 이 있는 그 폴더)를 고르고, 브라우저가 묻는 \"파일 수정 허용\"에 동의한다. 다음부터는 버튼 한 번이면 된다." }),
-      el("div", { class:"gate__acts" }, pickBtn()));
+
+  if(choose) return chooser();
+  const mode = getMode();
+  if(mode === "gh" && GH.saved()){
+    show(el("p", { class:"help", text:"GitHub 에 연결하는 중..." }));
+    try { await GH.connect(GH.saved()); return enter(GH, "gh"); }
+    catch(e){ return ghForm(e.message); }
   }
+  if(mode === "fs" && FS.supported) return fsFlow();
+  if(GH.guess()) return ghForm();      /* GitHub Pages 로 열었으면 바로 GitHub */
+  chooser();
 }
 gate();

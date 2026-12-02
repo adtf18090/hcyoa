@@ -92,7 +92,7 @@ a{ color:inherit; }
 .f .rm{ border:0; background:none; color:var(--ink3); cursor:pointer; font-size:11px; padding:0; }
 .f .rm:hover{ color:var(--red2); }
 
-input[type=text], input[type=search], input[type=number], select, textarea{
+input[type=text], input[type=search], input[type=number], input[type=password], select, textarea{
   width:100%; background:var(--bg); border:1px solid var(--line2); border-radius:5px; padding:6px 9px; outline:none;
 }
 input:focus, select:focus, textarea:focus{ border-color:var(--blue); }
@@ -177,4 +177,57 @@ textarea.code{ font:12.5px/1.6 var(--mono); tab-size:2; white-space:pre; }
   .img{ grid-template-columns:1fr; }
   .f--3, .f--4, .f--2{ grid-column:span 6; }
   .req{ grid-template-columns:repeat(3, 1fr); }
+}
+
+/* ---------- 연결 화면 선택지 ---------- */
+.gate__opts{ display:grid; gap:10px; margin-top:14px; }
+.gate__opt{ display:flex; flex-direction:column; gap:4px; text-align:left; padding:14px 16px; border:1px solid var(--line2); border-radius:8px; background:var(--bg); cursor:pointer; }
+.gate__opt:hover:not(:disabled){ border-color:var(--red); }
+.gate__opt:disabled{ opacity:.45; cursor:default; }
+.gate__opt b{ font-size:15px; }
+.gate__opt span{ color:var(--ink2); font-size:12.5px; }
+.gate__box .f{ margin-bottom:10px; }
+.gate__box ol{ padding-left:18px; margin:6px 0; }
+.gate__box a{ color:var(--blue); }
+.gate{ overflow:auto; padding:16px 0; }
+
+/* 휴대폰에서만 보이는 뒤로 버튼 */
+.mback{ display:none; }
+
+/* ---------- 휴대폰 : 한 화면씩 ---------- */
+@media (max-width:760px){
+  body{ display:flex; flex-direction:column; height:100dvh; font-size:15px; }
+  .top{ height:auto; flex-wrap:wrap; gap:6px 10px; padding:8px 10px; }
+  .top__brand{ flex:1; }
+  .top__brand small{ max-width:70vw; }
+  .top__status{ display:none; }
+  .top__acts{ width:100%; overflow-x:auto; gap:6px; scrollbar-width:none; }
+  .top__acts .btn{ height:34px; padding:0 10px; }
+  .top__acts #btnSave{ margin-left:auto; }
+
+  .app{ display:block; flex:1; min-height:0; height:auto; position:relative; }
+  .side, .list, .form{ position:absolute; inset:0; display:none; border:0; }
+  body:not([data-pane]) .side, body[data-pane="side"] .side{ display:block; }
+  body[data-pane="list"] .list{ display:flex; }
+  body[data-pane="form"] .form{ display:block; }
+
+  .side__it{ padding:12px 16px; font-size:15px; }
+  .li{ padding:10px 12px; }
+  .form{ padding:12px 12px 120px; }
+  .fh{ flex-direction:column; gap:8px; }
+  .fh h1{ font-size:19px; }
+  .fh__acts{ justify-content:flex-start; }
+  .sec__b{ padding:12px 10px; gap:10px; }
+  .f--2, .f--3, .f--4, .f--6{ grid-column:span 12; }
+  .req{ grid-template-columns:repeat(2, 1fr); }
+  .img{ grid-template-columns:1fr; }
+  .lv{ grid-template-columns:34px 1fr; }
+
+  /* iOS 는 16px 보다 작은 입력칸에 초점이 가면 화면을 확대해 버린다 */
+  input[type=text], input[type=search], input[type=number], input[type=password], select, textarea{ font-size:16px; }
+  textarea.code{ font-size:14px; }
+
+  .mback{ display:inline-flex; align-items:center; height:34px; padding:0 12px 0 8px; margin:0 0 10px; border:1px solid var(--line2); border-radius:6px; background:var(--bg3); cursor:pointer; font-size:14px; }
+  .list .mback{ margin:0; flex:none; }
+  .toast{ bottom:16px; max-width:calc(100% - 24px); }
 }
