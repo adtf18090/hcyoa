@@ -1,0 +1,142 @@
+/* ============================================================
+   상단바 · 파트 레일 · 파트 헤더 · 툴바
+   ------------------------------------------------------------
+   hcyoa.html <style> 에서 분리. 이 순서대로 읽히므로 파일 순서를 바꾸지 말 것.
+   ============================================================ */
+/* ============================================================
+   TOP BAR : 타이틀 + 자원 게이지
+   ============================================================ */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:var(--ink);
+  border-bottom:3px solid var(--paper);
+  box-shadow:0 6px 0 rgba(230,0,18,.9);
+}
+.topbar__in{
+  display:flex;align-items:center;gap:14px;
+  padding:10px var(--edge);
+  min-height:var(--bar-h);
+}
+.brand{display:flex;align-items:baseline;gap:10px;flex:0 0 auto}
+.brand__mark{
+  font-family:var(--disp);font-size:22px;line-height:1;
+  background:var(--red);color:#fff;padding:8px 12px 6px;
+  transform:skewX(-10deg);letter-spacing:.02em;
+}
+.brand__mark span{display:inline-block;transform:skewX(10deg)}
+.brand__sub{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.18em}
+
+/* 메뉴 토글 버튼 */
+.menubtn{
+  order:3;flex:0 0 auto;display:flex;align-items:center;gap:9px;
+  background:var(--paper);color:var(--ink);border:2px solid var(--paper);
+  padding:8px 13px;transform:skewX(-10deg);
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.2em;
+  transition:background .14s,color .14s,transform .14s;
+}
+.menubtn>*{transform:skewX(10deg)}
+.menubtn i{display:grid;gap:3px;font-style:normal}
+.menubtn i b{display:block;width:15px;height:2.5px;background:var(--ink);transition:background .14s}
+.menubtn:hover{transform:skewX(-10deg) translateY(-2px)}
+.menubtn[data-on="1"]{background:var(--red);border-color:var(--red);color:#fff}
+.menubtn[data-on="1"] i b{background:#fff}
+
+.gauges{
+  display:flex;gap:10px;margin-left:auto;
+  overflow-x:auto;scrollbar-width:none;padding:2px 0;
+}
+.gauges::-webkit-scrollbar{display:none}
+.gauge{
+  flex:0 0 auto;min-width:112px;
+  background:var(--paper);color:var(--ink);
+  padding:6px 10px 7px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);
+}
+.gauge--warn{background:var(--red);color:#fff}
+.gauge__label{font-family:var(--mono);font-size:9px;letter-spacing:.16em;opacity:.7}
+.gauge__val{font-family:var(--disp);font-size:20px;line-height:1.05;display:flex;align-items:baseline;gap:3px}
+.gauge__val small{font-family:var(--mono);font-size:10px;opacity:.55;font-weight:700}
+.gauge__track{height:4px;background:rgba(0,0,0,.18);margin-top:4px}
+.gauge__fill{height:100%;background:var(--ink);transition:width .25s ease}
+.gauge--warn .gauge__fill{background:#fff}
+
+/* ============================================================
+   PART RAIL : 파트 이동 탭
+   ============================================================ */
+.rail{
+  position:sticky;top:var(--bar-h);z-index:35;
+  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  padding:12px var(--edge);
+  background:linear-gradient(180deg,rgba(10,10,10,.97),rgba(10,10,10,.75));
+  backdrop-filter:blur(4px);
+}
+.rail::-webkit-scrollbar{display:none}
+.rail__btn{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  border:2px solid var(--paper);background:transparent;color:var(--paper);
+  padding:7px 14px;transform:skewX(-10deg);
+  transition:background .15s,color .15s,transform .15s;
+}
+.rail__btn>*{transform:skewX(10deg)}
+.rail__btn b{font-family:var(--mono);font-size:11px;opacity:.6}
+.rail__btn i{font-style:normal;font-family:var(--disp);font-size:14px;letter-spacing:.02em}
+.rail__btn[data-on="1"]{background:var(--red);border-color:var(--red);color:#fff}
+.rail__btn[data-on="1"] b{opacity:.85}
+.rail__btn[data-done="1"]:not([data-on="1"]){border-color:var(--red);color:#fff}
+.rail__btn:hover{transform:skewX(-10deg) translateY(-2px)}
+
+/* ============================================================
+   PART HEADER
+   ============================================================ */
+.wrap{padding:0 var(--edge) 40px;max-width:1400px;margin:0 auto}
+.phead{position:relative;padding:30px 0 16px;overflow:hidden}
+.phead__no{
+  font-family:var(--disp);font-size:clamp(72px,19vw,150px);line-height:.78;
+  color:transparent;-webkit-text-stroke:2px rgba(237,232,220,.22);
+  position:absolute;top:2px;left:-6px;z-index:0;user-select:none;pointer-events:none;
+}
+.phead__body{position:relative;z-index:1}
+.phead__tag{
+  display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.24em;
+  background:var(--paper);color:var(--ink);padding:5px 14px 4px;transform:skewX(-10deg);
+  font-weight:700;
+}
+.phead__tag span{display:inline-block;transform:skewX(10deg)}
+/* 제목 : 종이색 글자 + 붉은 그림자. line-height 여유를 줘서 윗선이 잘리지 않게 */
+.phead__title{
+  display:inline-block;font-family:var(--disp);
+  font-size:clamp(38px,8.6vw,68px);line-height:1.16;
+  margin:12px 0 0;padding:0 6px 2px 0;
+  transform:skewX(-7deg);transform-origin:left center;
+  letter-spacing:.01em;text-shadow:6px 6px 0 var(--red);
+}
+.phead__desc{max-width:62ch;margin:16px 0 0;font-size:15px;line-height:1.8;color:#CFC9BC}
+.phead__rule{
+  margin-top:18px;display:inline-flex;align-items:center;gap:9px;flex-wrap:wrap;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
+  border-left:5px solid var(--red);padding-left:11px;color:#fff;
+}
+.phead__rule em{font-style:normal;color:var(--red);font-weight:700}
+.phead__rule i{font-style:normal;opacity:.35}
+
+/* ============================================================
+   TOOLBAR : 검색 / 분류 / 필터
+   ============================================================ */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 6px}
+.search{
+  flex:1 1 220px;max-width:340px;display:flex;align-items:center;gap:8px;
+  background:var(--paper);color:var(--ink);padding:8px 12px;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+}
+.search input{border:none;background:none;outline:none;width:100%;font-size:14px;color:var(--ink)}
+.search span{font-family:var(--mono);font-size:12px;opacity:.5}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;border:2px solid rgba(237,232,220,.45);padding:5px 11px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:#CFC9BC;
+  transform:skewX(-10deg);
+}
+.chip span{display:inline-block;transform:skewX(10deg)}
+.chip[data-on="1"]{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:700}
+

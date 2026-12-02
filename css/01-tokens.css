@@ -1,0 +1,53 @@
+/* ============================================================
+   테마 토큰 · 기본 리셋 · 배경
+   ------------------------------------------------------------
+   hcyoa.html <style> 에서 분리. 이 순서대로 읽히므로 파일 순서를 바꾸지 말 것.
+   ============================================================ */
+/* ============================================================
+   THEME TOKENS
+   ============================================================ */
+:root{
+  --red:#E60012;
+  --red-deep:#8A0009;
+  --ink:#0A0A0A;
+  --ink-2:#161616;
+  --paper:#EDE8DC;
+  --paper-2:#FFFFFF;
+  --dim:#7E7A72;
+
+  --disp:"Black Han Sans","Noto Sans KR",sans-serif;
+  --body:"Noto Sans KR",system-ui,sans-serif;
+  --mono:"Space Mono",ui-monospace,monospace;
+
+  --cut:14px;                 /* 카드 모서리 잘림 */
+  --bar-h:64px;               /* 상단바 */
+  --foot-h:72px;              /* 하단바 */
+  --edge:clamp(12px,3vw,28px);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--body);
+  overflow-x:hidden;
+  padding-bottom:calc(var(--foot-h) + env(safe-area-inset-bottom));
+}
+/* 배경: 사선 스트라이프 + 붉은 번짐 */
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:-2;
+  background:
+    radial-gradient(60% 50% at 85% 0%,rgba(230,0,18,.35),transparent 60%),
+    radial-gradient(50% 45% at 0% 100%,rgba(230,0,18,.18),transparent 60%),
+    var(--ink);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;
+  background:repeating-linear-gradient(115deg,#000 0 22px,transparent 22px 46px);
+}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input{font-family:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+

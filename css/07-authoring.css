@@ -1,0 +1,15 @@
+/* ============================================================
+   집필용 표시
+   ------------------------------------------------------------
+   아직 안 채운 칸이 있는 카드에 붙는 TODO 표. 마우스를 올리면
+   어느 칸이 비었는지 뜬다. 배포할 때는 data/00-meta.js 의
+   PLACEHOLDER.mark 를 false 로 두면 이 표가 전부 사라진다.
+   ============================================================ */
+.tag--todo{
+  border-color:var(--red);
+  color:var(--red);
+  font-weight:700;
+  letter-spacing:.12em;
+  cursor:help;
+}
+.card[data-on="1"] .tag--todo{ border-color:#fff; color:#fff }

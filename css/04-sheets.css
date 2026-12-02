@@ -1,0 +1,93 @@
+/* ============================================================
+   상세 시트 · 메뉴 서랍
+   ------------------------------------------------------------
+   hcyoa.html <style> 에서 분리. 이 순서대로 읽히므로 파일 순서를 바꾸지 말 것.
+   ============================================================ */
+/* ============================================================
+   DETAIL SHEET
+   ============================================================ */
+.dt .card__art{margin:0;height:clamp(170px,36vw,280px);border:3px solid var(--ink)}
+.dt__cat{
+  font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.2em;
+  color:var(--red);margin-top:18px;
+}
+.dt h2{margin-top:6px}
+.dt__desc{font-size:15px;line-height:1.85;color:#3B3833;margin:16px 0 0}
+.dt__flavor{
+  margin-top:18px;padding:16px 18px;background:var(--ink);color:#D8D3C7;
+  font-size:14.5px;line-height:1.95;border-left:5px solid var(--red);
+}
+.dt__flavor i{
+  display:block;font-style:normal;font-family:var(--mono);
+  font-size:9.5px;letter-spacing:.24em;color:var(--dim);margin-bottom:9px;
+}
+.dt__rel{
+  margin-top:16px;font-family:var(--mono);font-size:11px;line-height:1.9;color:#5C5850;
+  border-top:1.5px dashed rgba(10,10,10,.25);padding-top:12px;
+}
+.dt__rel b{color:var(--ink)}
+.dt .card__meta{margin-top:14px}
+.dt .step{width:max-content;color:var(--ink)}
+.dt .lockmsg{margin-top:14px;border-top-color:rgba(10,10,10,.3)}
+
+/* ============================================================
+   MENU DRAWER
+   ============================================================ */
+.scrim{
+  position:fixed;inset:0;z-index:55;background:rgba(10,10,10,.74);
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.scrim[data-on="1"]{opacity:1;pointer-events:auto}
+
+.drawer{
+  position:fixed;z-index:56;display:flex;flex-direction:column;
+  background:var(--paper);color:var(--ink);
+  transition:transform .26s cubic-bezier(.2,.75,.2,1), height .26s cubic-bezier(.2,.75,.2,1);
+  /* 데스크탑 : 오른쪽에서 밀려나오는 사이드 패널 */
+  top:0;right:0;height:100dvh;width:min(372px,90vw);
+  border-left:4px solid var(--ink);box-shadow:-11px 0 0 var(--red);
+  transform:translateX(112%);
+}
+.drawer[data-on="1"]{transform:none}
+.drawer__head{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+  padding:18px 18px 13px;border-bottom:3px solid var(--ink);flex:0 0 auto;
+}
+.drawer__head h2{font-family:var(--disp);font-size:26px;margin:0;line-height:1.15;transform:skewX(-7deg)}
+.drawer__head small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:#6B675F}
+.drawer__x{
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;
+  border:2px solid var(--ink);padding:5px 10px;transform:skewX(-10deg);
+}
+.drawer__x span{display:inline-block;transform:skewX(10deg)}
+.drawer__x:hover{background:var(--ink);color:var(--paper)}
+.drawer__body{flex:1 1 auto;overflow-y:auto;padding:10px 12px 24px}
+.drawer__grip{display:none}
+
+.mgroup{
+  font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:#6B675F;
+  margin:14px 6px 6px;padding-bottom:6px;border-bottom:1.5px dashed rgba(10,10,10,.28);
+}
+.mitem{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:11px 12px;background:transparent;color:var(--ink);
+  border-left:3px solid transparent;transition:background .12s,color .12s,border-color .12s;
+}
+.mitem:hover{background:var(--ink);color:var(--paper);border-left-color:var(--red)}
+.mitem u{
+  flex:0 0 34px;text-align:center;text-decoration:none;
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;
+  border:1.5px solid currentColor;padding:4px 0;opacity:.75;
+}
+.mitem div{min-width:0}
+.mitem strong{display:block;font-family:var(--disp);font-size:15.5px;font-weight:400;letter-spacing:.02em}
+.mitem em{display:block;font-family:var(--mono);font-style:normal;font-size:10px;opacity:.62;margin-top:3px;letter-spacing:.02em}
+.mitem--danger{color:var(--red)}
+.mitem--danger:hover{background:var(--red);color:#fff;border-left-color:var(--ink)}
+
+/* 보조 시트 (코드/텍스트/확인) */
+.sheet--sm{max-width:560px}
+.sheet p.note{font-size:13.5px;line-height:1.7;color:#3B3833;margin:12px 0 0}
+.sheet--sm textarea{height:150px}
+.iolabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;color:#6B675F;margin-top:16px}
+

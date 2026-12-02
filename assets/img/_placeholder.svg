@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 248" width="400" height="248" role="img" aria-label="그림 없음">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#26231F"/>
+      <stop offset="0.58" stop-color="#131211"/>
+      <stop offset="1" stop-color="#210407"/>
+    </linearGradient>
+    <pattern id="s" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="skewX(-25)">
+      <rect width="11" height="26" fill="#EDE8DC" opacity="0.075"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="248" fill="url(#g)"/>
+  <rect width="400" height="248" fill="url(#s)"/>
+  <text x="14" y="26" fill="#EDE8DC" fill-opacity="0.4"
+        font-family="'Space Mono',monospace" font-size="12" font-weight="700" letter-spacing="2">NO ART</text>
+  <text x="200" y="140" text-anchor="middle" fill="none" stroke="#EDE8DC" stroke-opacity="0.45" stroke-width="2"
+        font-family="'Black Han Sans','Noto Sans KR',sans-serif" font-size="56">?</text>
+  <rect x="0" y="242" width="184" height="6" fill="#E60012"/>
+</svg>

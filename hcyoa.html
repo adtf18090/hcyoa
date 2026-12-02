@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 스크립트가 읽히기 전 잠깐 보이는 제목. 뜨고 나면 META.title 로 덮어쓴다 -->
+<title>지옥국 · CYOA</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- 스타일 : 순서대로 겹쳐 읽히므로 줄 순서를 바꾸지 말 것 -->
+<link rel="stylesheet" href="css/01-tokens.css">
+<link rel="stylesheet" href="css/02-shell.css">
+<link rel="stylesheet" href="css/03-cards.css">
+<link rel="stylesheet" href="css/04-sheets.css">
+<link rel="stylesheet" href="css/05-responsive.css">
+<link rel="stylesheet" href="css/06-scene.css">
+<link rel="stylesheet" href="css/07-authoring.css">
+</head>
+
+<body>
+
+<!-- ============================== 표지 ==============================
+     문구는 data/00-meta.js 의 META.cover 에서 채워 넣는다 -->
+<div class="cover" id="cover" data-on="1">
+  <div class="cover__in">
+    <div class="cover__tag"><span id="coverTag"></span></div>
+    <h1 class="cover__title" id="coverTitle"></h1>
+    <p class="cover__sub" id="coverSub"></p>
+    <div class="cover__body" id="coverBody"></div>
+    <div class="cover__acts">
+      <button class="btn btn--red" id="coverStart"><span data-ui="chrome.coverStart"></span></button>
+      <button class="btn" id="coverLoad"><span data-ui="chrome.coverLoad"></span></button>
+      <button class="btn btn--ghost" id="coverCode"><span data-ui="chrome.coverCode"></span></button>
+    </div>
+    <div class="cover__foot" id="coverFoot"></div>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="topbar__in">
+    <div class="brand">
+      <div class="brand__mark"><span id="brandTitle"></span></div>
+      <div class="brand__sub" id="brandSub"></div>
+    </div>
+    <button class="menubtn" id="menuBtn" data-on="0" aria-controls="drawer" aria-expanded="false">
+      <i><b></b><b></b><b></b></i><span data-ui="chrome.menuBtn"></span>
+    </button>
+    <div class="gauges" id="gauges"></div>
+  </div>
+</header>
+
+<nav class="rail" id="rail"></nav>
+
+<main class="wrap">
+  <section class="phead">
+    <div class="phead__no" id="pNo">0</div>
+    <div class="phead__body">
+      <div class="phead__tag"><span id="pCode"></span></div>
+      <h1 class="phead__title" id="pTitle"></h1>
+      <p class="phead__desc" id="pDesc"></p>
+      <div class="phead__rule" id="pRule"></div>
+      <div class="phead__note" id="pNote"></div>
+    </div>
+  </section>
+
+
+  <div class="tools" id="tools">
+    <label class="search">
+      <span data-ui="chrome.search"></span>
+      <input id="q" type="search" data-ui-ph="chrome.searchPh" autocomplete="off">
+    </label>
+    <div class="chips" id="cats"></div>
+    <button class="chip" id="onlySel" data-on="0"><span data-ui="chrome.onlySel"></span></button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="after" id="after"></div>
+</main>
+
+<footer class="footbar">
+  <div class="footbar__stat">
+    <b id="fStat">—</b>
+    <small id="fHint"></small>
+  </div>
+  <button class="btn btn--ghost" id="prev"><span data-ui="chrome.prev"></span></button>
+  <button class="btn menufoot" id="menuBtn2"><span data-ui="chrome.menuFoot"></span></button>
+  <button class="btn" id="summary"><span data-ui="chrome.summary"></span></button>
+  <button class="btn btn--red" id="next"><span data-ui="chrome.next"></span></button>
+</footer>
+
+<!-- ============================== MENU ============================== -->
+<div class="scrim" id="scrim" data-on="0"></div>
+
+<aside class="drawer" id="drawer" data-on="0" role="dialog" data-ui-aria="menu.aria">
+  <div class="drawer__grip"></div>
+  <div class="drawer__head">
+    <div>
+      <small data-ui="menu.label"></small>
+      <h2 data-ui="menu.title"></h2>
+    </div>
+    <button class="drawer__x" id="menuClose"><span data-ui="menu.close"></span></button>
+  </div>
+  <!-- 항목은 UI.menu.groups 에서 그린다 (js/70-menu.js · renderMenu) -->
+  <div class="drawer__body"></div>
+</aside>
+
+<!-- 결과 시트 -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2 data-ui="summary.title"></h2>
+    <div class="sumres" id="sumRes"></div>
+    <div id="sumBody"></div>
+    <div class="sheet__foot">
+      <button class="btn btn--red" id="close"><span data-ui="summary.close"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 선택지 상세 -->
+<div class="modal" id="detail">
+  <div class="sheet sheet--sm dt">
+    <div id="dtBody"></div>
+    <div class="sheet__foot" id="dtFoot"></div>
+  </div>
+</div>
+
+<!-- 코드 / 텍스트 공용 시트 -->
+<div class="modal" id="io">
+  <div class="sheet sheet--sm">
+    <h2 id="ioTitle">BUILD CODE</h2>
+    <p class="note" id="ioNote"></p>
+    <div class="iolabel" id="ioLabel">DATA</div>
+    <textarea id="ioText" spellcheck="false"></textarea>
+    <div class="sheet__foot" id="ioFoot"></div>
+  </div>
+</div>
+
+<!-- 확인 시트 -->
+<div class="modal" id="ask">
+  <div class="sheet sheet--sm">
+    <h2 id="askTitle" data-ui="io.askTitle"></h2>
+    <p class="note" id="askBody"></p>
+    <div class="sheet__foot">
+      <button class="btn btn--ghost" id="askNo"><span data-ui="io.cancel"></span></button>
+      <button class="btn btn--red" id="askYes"><span data-ui="io.confirm"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 빌드 이미지 규격 선택 · 목록은 IMG_MODES 에서 그린다 -->
+<div class="modal" id="imgpick">
+  <div class="sheet sheet--sm">
+    <h2 data-ui="image.title"></h2>
+    <p class="note" id="imgpickNote"></p>
+    <div class="pick3" id="imgpickList"></div>
+    <div class="sheet__foot">
+      <button class="btn btn--ghost" data-x><span data-ui="image.close"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 빌드 이미지 미리보기 -->
+<div class="modal" id="imgv">
+  <div class="sheet sheet--sm">
+    <h2 data-ui="image.title"></h2>
+    <p class="note" id="imgvNote"></p>
+    <div class="imgv" id="imgvBox"></div>
+    <div class="sheet__foot">
+      <button class="btn btn--red" id="imgvSave"><span data-ui="image.save"></span></button>
+      <button class="btn btn--ghost" id="imgvClose"><span data-ui="image.close"></span></button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept=".json,.cyoa,application/json" hidden>
+<div class="toast" id="toast"><span></span></div>
+
+
+<!-- ============================================================
+     읽는 순서가 곧 실행 순서다. 아래 세 덩어리의 앞뒤를 바꾸면 깨진다.
+       1) 코어    — 단계 등록기와 공용 도구
+       2) 데이터  — 작품 내용 (여기만 고치면 이야기가 바뀐다)
+       3) 프레임워크 — 계산 · 화면 · 저장
+     단계를 새로 만들면 data/parts/ 에 파일을 두고 이 목록에 한 줄 넣는다.
+     ES 모듈이 아니라 그냥 스크립트다. import / export 를 쓰면 깨진다.
+     ============================================================ -->
+
+<!-- 1) 코어 -->
+<script src="js/00-core.js"></script>
+
+<!-- 2) 데이터 -->
+<script src="data/00-meta.js"></script>
+<script src="data/01-ui-text.js"></script>
+<script src="data/02-images.js"></script>
+<script src="data/parts/00-fall.js"></script>
+<script src="data/parts/01-bg.js"></script>
+<script src="data/parts/02-rank.js"></script>
+<script src="data/parts/03-look.js"></script>
+<script src="data/parts/04-body.js"></script>
+<script src="data/parts/05-trait.js"></script>
+<script src="data/parts/06-power.js"></script>
+<script src="data/parts/07-relic.js"></script>
+<script src="data/parts/08-bond.js"></script>
+<script src="data/parts/09-inter.js"></script>
+<script src="data/parts/10-zone.js"></script>
+<script src="data/parts/11-depart.js"></script>
+<script src="data/30-conditions.js"></script>
+<script src="data/31-depart.js"></script>
+<script src="data/32-interrupt.js"></script>
+<script src="data/33-bond-lines.js"></script>
+
+<!-- 3) 프레임워크 -->
+<script src="js/05-index.js"></script>
+<script src="js/10-rules.js"></script>
+<script src="js/20-actions.js"></script>
+<script src="js/30-render.js"></script>
+<script src="js/40-events.js"></script>
+<script src="js/50-detail.js"></script>
+<script src="js/60-summary.js"></script>
+<script src="js/70-menu.js"></script>
+<script src="js/80-io.js"></script>
+<script src="js/85-image.js"></script>
+<script src="js/90-cover.js"></script>
+<script src="js/95-autosave.js"></script>
+<script src="js/99-boot.js"></script>
+
+</body>
+</html>
