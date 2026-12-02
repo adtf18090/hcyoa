@@ -374,7 +374,7 @@ function renderList(){
     if(view.filter === "dirty" && !choiceDirty(p, c)) return;
     const pts = c.price != null ? c.price : c.budget != null ? c.budget : null;
     box.append(el("button", { class:"li", "data-id":c.id, "data-on":view.sel === c.id ? "1" : "0", onclick:() => select(c.id) },
-      el("span", { class:"li__grip", title:"끌어서 순서 바꾸기", onpointerdown:e => startDrag(e, p) }, "⠿"),
+      el("span", { class:"li__grip", title:"끌어서 순서 바꾸기", onpointerdown:e => startDrag(e, p), "aria-label":"끌어서 순서 바꾸기" }),
       el("div", { class:"li__img", style:img ? "background-image:url(\"" + img + "\")" : null, text:img ? "" : String(i + 1).padStart(2, "0") }),
       el("div", { class:"li__body" },
         el("div", { class:"li__t" }, el("b", { text:c.title || "(이름 없음)" }),

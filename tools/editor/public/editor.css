@@ -233,8 +233,11 @@ textarea.code{ font:12.5px/1.6 var(--mono); tab-size:2; white-space:pre; }
 }
 
 /* ---------- 순서 바꾸기 ---------- */
-.li__grip{ flex:none; align-self:stretch; display:grid; place-items:center; width:18px; margin:-8px -4px -8px -6px; color:var(--ink3); cursor:grab; touch-action:none; user-select:none; font-size:14px; }
-.li__grip:hover{ color:var(--ink); }
+/* 손잡이 : 글꼴에 기대지 않고 점 6개를 직접 그린다 (기기마다 ⠿ 같은 기호가 안 나올 수 있다) */
+.li__grip{ flex:none; align-self:stretch; display:grid; place-items:center; width:22px; margin:-8px -2px -8px -8px; color:var(--ink2); cursor:grab; touch-action:none; user-select:none; border-radius:4px; }
+.li__grip::before{ content:""; width:8px; height:14px;
+  background:radial-gradient(circle, currentColor 1.4px, transparent 1.6px) 0 0 / 4px 4.67px; }
+.li__grip:hover{ color:var(--ink); background:rgba(255,255,255,.06); }
 .li.dragging{ position:relative; z-index:3; background:var(--bg3); box-shadow:0 6px 18px rgba(0,0,0,.5); outline:1px solid var(--red); }
 .is-dragging .li:not(.dragging){ transition:transform .12s; }
 .is-dragging, .is-dragging *{ cursor:grabbing !important; user-select:none; }
@@ -242,7 +245,8 @@ textarea.code{ font:12.5px/1.6 var(--mono); tab-size:2; white-space:pre; }
 @keyframes moved{ from{ background:rgba(230,0,18,.25); } to{ background:transparent; } }
 select.pos{ width:auto; max-width:180px; height:26px; padding:0 6px; font-size:12px; }
 @media (max-width:760px){
-  .li__grip{ width:30px; font-size:18px; margin-left:-10px; }
+  .li__grip{ width:34px; margin-left:-10px; }
+  .li__grip::before{ width:10px; height:18px; background-size:5px 6px; background-image:radial-gradient(circle, currentColor 1.8px, transparent 2px); }
   select.pos{ height:34px; max-width:150px; font-size:16px; }
   .fh__acts .btn--sm{ height:34px; min-width:34px; justify-content:center; }
 }
