@@ -352,6 +352,7 @@ function renderSide(){
 }
 
 function renderList(){
+  if(drag){ drag.redraw = true; return; }
   const box = $("#list");
   box.innerHTML = "";
   if(view.lint){ box.append(el("div", { class:"empty", text:"오른쪽 표에서 줄을 누르면 그 항목으로 간다." })); return; }
@@ -373,6 +374,7 @@ function renderList(){
     if(view.filter === "dirty" && !choiceDirty(p, c)) return;
     const pts = c.price != null ? c.price : c.budget != null ? c.budget : null;
     box.append(el("button", { class:"li", "data-id":c.id, "data-on":view.sel === c.id ? "1" : "0", onclick:() => select(c.id) },
+      el("span", { class:"li__grip", title:"끌어서 순서 바꾸기", onpointerdown:e => startDrag(e, p) }, "⠿"),
       el("div", { class:"li__img", style:img ? "background-image:url(\"" + img + "\")" : null, text:img ? "" : String(i + 1).padStart(2, "0") }),
       el("div", { class:"li__body" },
         el("div", { class:"li__t" }, el("b", { text:c.title || "(이름 없음)" }),
@@ -510,8 +512,11 @@ function renderChoice(f, p, c){
   f.append(backBtn("목록", "list"), el("div", { class:"fh" },
     el("h1", null, el("small", { text:p.header.code + " · " + p.header.title + " · " + (idx + 1) + "/" + p.choices.length }), c.title || "(이름 없음)"),
     el("div", { class:"fh__acts" },
-      el("button", { class:"btn btn--sm", title:"위로", disabled:idx === 0, onclick:() => move(p, idx, -1) }, "▲"),
-      el("button", { class:"btn btn--sm", title:"아래로", disabled:idx === p.choices.length - 1, onclick:() => move(p, idx, 1) }, "▼"),
+      el("button", { class:"btn btn--sm", title:"맨 위로", disabled:idx === 0, onclick:() => moveTo(p, idx, 0) }, "⤒"),
+      el("button", { class:"btn btn--sm", title:"한 칸 위로", disabled:idx === 0, onclick:() => moveTo(p, idx, idx - 1) }, "▲"),
+      posPicker(p, idx),
+      el("button", { class:"btn btn--sm", title:"한 칸 아래로", disabled:idx === p.choices.length - 1, onclick:() => moveTo(p, idx, idx + 1) }, "▼"),
+      el("button", { class:"btn btn--sm", title:"맨 아래로", disabled:idx === p.choices.length - 1, onclick:() => moveTo(p, idx, p.choices.length - 1) }, "⤓"),
       el("button", { class:"btn btn--sm", onclick:() => duplicate(p, c) }, "복제"),
       choiceDirty(p, c) && !fresh ? el("button", { class:"btn btn--sm", title:"이 선택지만 저장 전 상태로", onclick:() => revertChoice(p, c) }, "이것만 되돌리기") : null,
       el("button", { class:"btn btn--sm btn--danger", onclick:() => removeChoice(p, c) }, "삭제"))));
@@ -886,11 +891,106 @@ function duplicate(p, c){
   select(d.id);
   refreshTop();
 }
-function move(p, i, d){
-  const j = i + d;
-  if(j < 0 || j >= p.choices.length) return;
-  const t = p.choices[i]; p.choices[i] = p.choices[j]; p.choices[j] = t;
+/* ---------- 순서 바꾸기 ---------- */
+function moveTo(p, from, to){
+  to = Math.max(0, Math.min(p.choices.length - 1, to));
+  if(from === to || from < 0) return;
+  const [c] = p.choices.splice(from, 1);
+  p.choices.splice(to, 0, c);
+  const sc = $("#list").scrollTop;
   renderList(); renderForm(); refreshTop();
+  $("#list").scrollTop = sc;
+  const row = document.querySelector('.li[data-id="' + c.id + '"]');
+  if(row){ row.classList.add("moved"); setTimeout(() => row.classList.remove("moved"), 700); }
+}
+/* 몇 번째로 보낼지 고르는 칸. 옆 선택지 이름이 같이 보인다 */
+function posPicker(p, idx){
+  const s = el("select", { class:"pos", title:"이 위치로 옮기기" },
+    p.choices.map((x, i) => el("option", { value:String(i), selected:i === idx,
+      text:(i + 1) + " / " + p.choices.length + (i === idx ? "" : " · " + (x.title || x.id)) })));
+  s.addEventListener("change", () => moveTo(p, idx, +s.value));
+  return s;
+}
+
+/* 목록에서 손잡이(⠿)를 끌어 옮긴다. 마우스 · 터치 둘 다.
+   검색이나 거르기로 일부만 보일 때는 보이는 이웃 기준으로 넣는다. */
+let drag = null;
+function startDrag(e, p){
+  if(e.button !== undefined && e.button !== 0) return;
+  e.preventDefault(); e.stopPropagation();
+  const box = $("#list");
+  const grip = e.currentTarget;
+  const row = grip.closest(".li");
+  const rows = Array.from(box.querySelectorAll(".li[data-id]"));
+  const from = rows.indexOf(row);
+  if(from < 0) return;
+  const rects = rows.map(r => r.getBoundingClientRect());
+  const h = rects[from].height;
+  const bound = box.getBoundingClientRect();
+  drag = { p, rows, rects, from, to:from, h, startY:e.clientY, y:e.clientY, startScroll:box.scrollTop, redraw:false };
+  row.classList.add("dragging");
+  document.body.classList.add("is-dragging");
+  try { grip.setPointerCapture(e.pointerId); } catch(err){}
+
+  const update = () => {
+    const d = drag;
+    const dy = d.y - d.startY + (box.scrollTop - d.startScroll);
+    row.style.transform = "translateY(" + dy + "px)";
+    const center = d.rects[d.from].top + h / 2 + dy;
+    let to = d.from;
+    d.rects.forEach((r, k) => {
+      const mid = r.top + r.height / 2;
+      if(k < d.from && center < mid) to = Math.min(to, k);
+      if(k > d.from && center > mid) to = Math.max(to, k);
+    });
+    d.to = to;
+    d.rows.forEach((r, k) => {
+      if(k === d.from) return;
+      const off = (k > d.from && k <= to) ? -h : (k < d.from && k >= to) ? h : 0;
+      r.style.transform = off ? "translateY(" + off + "px)" : "";
+    });
+  };
+  /* 목록 끝 근처에 가면 저절로 스크롤 */
+  const tick = () => {
+    if(!drag) return;
+    const edge = 48;
+    let v = 0;
+    if(drag.y < bound.top + edge) v = -Math.ceil((bound.top + edge - drag.y) / 4);
+    else if(drag.y > bound.bottom - edge) v = Math.ceil((drag.y - (bound.bottom - edge)) / 4);
+    if(v){ box.scrollTop += v; update(); }
+    requestAnimationFrame(tick);
+  };
+  const onMove = ev => { drag.y = ev.clientY; update(); };
+  const onUp = () => {
+    grip.removeEventListener("pointermove", onMove);
+    grip.removeEventListener("pointerup", onUp);
+    grip.removeEventListener("pointercancel", onUp);
+    const d = drag;
+    drag = null;
+    document.body.classList.remove("is-dragging");
+    d.rows.forEach(r => { r.style.transform = ""; r.classList.remove("dragging"); });
+    const movedId = d.rows[d.from].dataset.id;
+    if(d.to !== d.from){
+      const all = d.p.choices;
+      const fromIdx = all.findIndex(c => c.id === movedId);
+      /* 옮길 것을 뺀 배열에서 대상의 자리를 찾고, 아래로 끌면 대상 뒤에 · 위로 끌면 대상 앞에 */
+      const rest = all.filter(c => c.id !== movedId);
+      let to = rest.findIndex(c => c.id === d.rows[d.to].dataset.id);
+      if(d.to > d.from) to++;
+      moveTo(d.p, fromIdx, to);
+    } else if(d.redraw){
+      const sc = box.scrollTop; renderList(); box.scrollTop = sc;
+    }
+    /* 끈 직후의 click 이 선택으로 이어지지 않게 */
+    const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    window.addEventListener("click", stop, { capture:true, once:true });
+    setTimeout(() => window.removeEventListener("click", stop, { capture:true }), 0);
+  };
+  grip.addEventListener("pointermove", onMove);
+  grip.addEventListener("pointerup", onUp);
+  grip.addEventListener("pointercancel", onUp);
+  update();
+  requestAnimationFrame(tick);
 }
 function refsTo(id){
   const out = [];

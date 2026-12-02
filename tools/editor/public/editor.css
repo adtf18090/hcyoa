@@ -231,3 +231,18 @@ textarea.code{ font:12.5px/1.6 var(--mono); tab-size:2; white-space:pre; }
   .list .mback{ margin:0; flex:none; }
   .toast{ bottom:16px; max-width:calc(100% - 24px); }
 }
+
+/* ---------- 순서 바꾸기 ---------- */
+.li__grip{ flex:none; align-self:stretch; display:grid; place-items:center; width:18px; margin:-8px -4px -8px -6px; color:var(--ink3); cursor:grab; touch-action:none; user-select:none; font-size:14px; }
+.li__grip:hover{ color:var(--ink); }
+.li.dragging{ position:relative; z-index:3; background:var(--bg3); box-shadow:0 6px 18px rgba(0,0,0,.5); outline:1px solid var(--red); }
+.is-dragging .li:not(.dragging){ transition:transform .12s; }
+.is-dragging, .is-dragging *{ cursor:grabbing !important; user-select:none; }
+.li.moved{ animation:moved .7s; }
+@keyframes moved{ from{ background:rgba(230,0,18,.25); } to{ background:transparent; } }
+select.pos{ width:auto; max-width:180px; height:26px; padding:0 6px; font-size:12px; }
+@media (max-width:760px){
+  .li__grip{ width:30px; font-size:18px; margin-left:-10px; }
+  select.pos{ height:34px; max-width:150px; font-size:16px; }
+  .fh__acts .btn--sm{ height:34px; min-width:34px; justify-content:center; }
+}
